@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; padding:0; background:#0e0e0d; }
+  * { box-sizing: border-box; }
+  a { color: oklch(0.78 0.11 200); text-decoration: none; }
+  a:hover { color: oklch(0.88 0.11 200); }
+  input { font-family: inherit; }
+</style>
+</helmet>
+<div style="min-height:100vh; background:#0e0e0d; color:oklch(0.93 0.008 90); font-family:'IBM Plex Sans',Helvetica,sans-serif; padding:32px 24px 72px; display:flex; flex-direction:column; align-items:center; gap:26px">
+
+  <div style="width:100%; max-width:1120px; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px; border-bottom:1px solid oklch(0.28 0.008 90); padding-bottom:20px">
+    <div style="display:flex; flex-direction:column; gap:6px">
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.18em; text-transform:uppercase; color:oklch(0.62 0.01 90)">Daily Close · 央行 / 台銀 / Bloomberg</div>
+      <h1 style="margin:0; font-size:30px; font-weight:600; letter-spacing:-0.01em">每日收盤匯率</h1>
+    </div>
+    <div style="display:flex; align-items:center; gap:14px">
+      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:3px; font-family:'IBM Plex Mono',monospace; font-size:11px; color:oklch(0.62 0.01 90)">
+        <span>最後抓取</span>
+        <span style="color:oklch(0.88 0.008 90); font-size:13px">{{ updatedAt }}</span>
+      </div>
+      <button onClick="{{ refresh }}" style="font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:0.08em; padding:11px 18px; min-height:44px; border-radius:2px; border:1px solid oklch(0.42 0.01 90); background:oklch(0.2 0.008 90); color:oklch(0.93 0.008 90); cursor:pointer" style-hover="background:oklch(0.28 0.008 90); border-color:oklch(0.6 0.01 90)">{{ refreshLabel }}</button>
+    </div>
+  </div>
+
+  <div style="width:100%; max-width:1120px; display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px">
+    <sc-for list="{{ cards }}" as="c" hint-placeholder-count="3">
+      <button onClick="{{ c.onClick }}" style="text-align:left; font-family:inherit; cursor:pointer; background:{{ c.cardBg }}; border:1px solid {{ c.cardBorder }}; border-radius:3px; padding:22px; display:flex; flex-direction:column; gap:14px">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; width:100%">
+          <div style="display:flex; flex-direction:column; gap:4px">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:18px; font-weight:600; letter-spacing:0.04em; color:oklch(0.96 0.008 90)">{{ c.code }}</div>
+            <div style="font-size:12px; color:oklch(0.62 0.01 90)">{{ c.name }}</div>
+          </div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.1em; padding:5px 8px; border-radius:2px; background:{{ c.badgeBg }}; color:{{ c.badgeFg }}">{{ c.source }}</div>
+        </div>
+        <div style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:42px; font-weight:500; line-height:1; letter-spacing:-0.02em; color:oklch(0.96 0.008 90)">{{ c.value }}</div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:13px; padding-bottom:5px; color:{{ c.changeColor }}">{{ c.change }}</div>
+        </div>
+        <div style="font-size:11px; color:oklch(0.58 0.01 90); font-family:'IBM Plex Mono',monospace">{{ c.note }}</div>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="width:100%; max-width:1120px; background:oklch(0.15 0.006 90); border:1px solid oklch(0.26 0.008 90); border-radius:3px; padding:24px; display:flex; flex-direction:column; gap:18px">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px">
+      <div style="display:flex; align-items:baseline; gap:14px; flex-wrap:wrap">
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:13px; color:oklch(0.72 0.13 148); font-weight:600">{{ grid.year }}</div>
+        <h2 style="margin:0; font-size:24px; font-weight:700; letter-spacing:0.02em; color:oklch(0.97 0.008 90)">{{ grid.title }}</h2>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">
+        <button onClick="{{ grid.prev }}" style="font-family:'IBM Plex Mono',monospace; font-size:13px; width:44px; min-height:40px; border-radius:2px; cursor:pointer; border:1px solid oklch(0.34 0.01 90); background:oklch(0.19 0.006 90); color:oklch(0.86 0.008 90)" style-hover="background:oklch(0.27 0.008 90)">‹</button>
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:13px; min-width:96px; text-align:center; color:oklch(0.88 0.008 90)">{{ grid.monthKey }}</div>
+        <button onClick="{{ grid.next }}" style="font-family:'IBM Plex Mono',monospace; font-size:13px; width:44px; min-height:40px; border-radius:2px; cursor:pointer; border:1px solid {{ grid.nextBorder }}; background:{{ grid.nextBg }}; color:{{ grid.nextFg }}" style-hover="background:oklch(0.27 0.008 90)">›</button>
+        <button onClick="{{ downloadCsv }}" style="font-family:'IBM Plex Mono',monospace; font-size:12px; padding:9px 14px; min-height:40px; border-radius:2px; cursor:pointer; border:1px solid oklch(0.5 0.09 148); background:oklch(0.26 0.05 148); color:oklch(0.9 0.09 148)" style-hover="background:oklch(0.32 0.06 148)">下載 CSV</button>
+      </div>
+    </div>
+
+    <div style="width:100%; overflow-x:auto; border:1px solid oklch(0.34 0.01 90); background:oklch(0.1 0.006 90)">
+      <table style="border-collapse:collapse; font-family:'IBM Plex Mono',monospace; font-size:12px; min-width:100%">
+        <thead>
+          <tr>
+            <th style="position:sticky; left:0; z-index:3; background:oklch(0.24 0.008 90); color:oklch(0.9 0.008 90); font-weight:600; font-size:12px; text-align:center; padding:8px 12px; border-right:1px solid oklch(0.4 0.01 90); border-bottom:1px solid oklch(0.4 0.01 90); white-space:nowrap; min-width:104px">日期</th>
+            <sc-for list="{{ grid.days }}" as="d" hint-placeholder-count="31">
+              <th style="background:{{ d.headBg }}; color:{{ d.headFg }}; font-weight:600; text-align:center; padding:8px 6px; border-right:1px solid oklch(0.3 0.01 90); border-bottom:1px solid oklch(0.4 0.01 90); min-width:58px">{{ d.n }}</th>
+            </sc-for>
+            <th style="background:oklch(0.26 0.02 60); color:oklch(0.86 0.1 60); font-weight:700; text-align:center; padding:8px 12px; border-bottom:1px solid oklch(0.4 0.01 90); white-space:nowrap; min-width:78px">平均</th>
+          </tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{ grid.rows }}" as="r" hint-placeholder-count="3">
+            <tr style="background:{{ r.bg }}">
+              <th style="position:sticky; left:0; z-index:2; background:{{ r.labelBg }}; color:{{ r.labelFg }}; font-weight:600; font-size:12px; text-align:left; padding:8px 12px; border-right:1px solid oklch(0.4 0.01 90); border-bottom:1px solid oklch(0.24 0.008 90); white-space:nowrap">{{ r.label }}</th>
+              <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="31">
+                <td style="text-align:center; color:{{ c.color }}; background:{{ c.bg }}; padding:8px 6px; border-right:1px solid oklch(0.22 0.008 90); border-bottom:1px solid oklch(0.24 0.008 90); white-space:nowrap">{{ c.v }}</td>
+              </sc-for>
+              <td style="text-align:center; color:{{ r.avgColor }}; background:oklch(0.17 0.012 60); font-weight:700; padding:8px 12px; border-bottom:1px solid oklch(0.24 0.008 90); white-space:nowrap">{{ r.avg }}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="font-size:12px; line-height:1.7; color:oklch(0.58 0.01 90)">
+      {{ tableNote }}　空白＝該日無收盤資料（週末、假日、或來源未提供）。CSV 依同樣的橫向格式輸出，含 BOM，Excel 可直接開。
+    </div>
+  </div>
+
+  <div style="width:100%; max-width:1120px; display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px; align-items:start">
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:oklch(0.62 0.01 90)">抓取紀錄</div>
+      <div style="background:oklch(0.12 0.006 90); border:1px solid oklch(0.24 0.008 90); border-radius:3px; padding:16px 18px; display:flex; flex-direction:column; gap:7px; font-family:'IBM Plex Mono',monospace; font-size:12px; line-height:1.5">
+        <sc-for list="{{ log }}" as="row" hint-placeholder-count="4">
+          <div style="display:flex; gap:12px; align-items:baseline">
+            <span style="color:oklch(0.5 0.01 90); flex:0 0 auto">{{ row.time }}</span>
+            <span style="color:{{ row.color }}">{{ row.text }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:oklch(0.62 0.01 90)">USD/JPY 手動輸入</div>
+      <div style="background:oklch(0.12 0.006 90); border:1px solid oklch(0.24 0.008 90); border-radius:3px; padding:18px; display:flex; flex-direction:column; gap:12px">
+        <div style="font-size:12px; line-height:1.7; color:oklch(0.66 0.01 90)">USD/JPY 歷史已改用 ECB 每日收盤（可穩定取得）。若你要的是 Bloomberg 的數字，按下方開啟頁面、複製 Open 價貼進來，會覆蓋當日並存在本機。</div>
+        <a href="https://www.bloomberg.com/quote/USDJPY:CUR" target="_blank" style="font-family:'IBM Plex Mono',monospace; font-size:12px; padding:10px 14px; min-height:44px; display:flex; align-items:center; justify-content:center; border-radius:2px; border:1px solid oklch(0.4 0.01 90); background:oklch(0.18 0.006 90); color:oklch(0.88 0.008 90)">開啟 Bloomberg USDJPY:CUR ↗</a>
+        <div style="display:flex; gap:8px; align-items:center">
+          <input value="{{ manualDraft }}" onChange="{{ onManualChange }}" placeholder="例如 159.7400" style="flex:1; min-width:0; min-height:44px; font-family:'IBM Plex Mono',monospace; font-size:14px; padding:10px 12px; border-radius:2px; border:1px solid oklch(0.34 0.01 90); background:oklch(0.1 0.006 90); color:oklch(0.93 0.008 90)">
+          <button onClick="{{ applyManual }}" style="font-family:'IBM Plex Mono',monospace; font-size:12px; min-height:44px; padding:10px 16px; border-radius:2px; border:1px solid oklch(0.42 0.01 90); background:oklch(0.22 0.008 90); color:oklch(0.93 0.008 90); cursor:pointer" style-hover="background:oklch(0.3 0.008 90)">套用</button>
+        </div>
+      </div>
+      <div style="font-size:12px; line-height:1.8; color:oklch(0.58 0.01 90)">
+        USD/TWD：<a href="https://www.cbc.gov.tw/tw/lp-645-1.html" target="_blank">中央銀行 銀行間收盤匯率</a><br>
+        JPY/TWD：<a href="https://rate.bot.com.tw/xrt/quote/2026-07/JPY" target="_blank">台灣銀行 歷史匯率（月）</a><br>
+        USD/JPY：ECB 每日收盤（frankfurter.app）／<a href="https://www.bloomberg.com/quote/USDJPY:CUR" target="_blank">Bloomberg USDJPY:CUR</a> 手動覆蓋
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;months&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;1&quot;,&quot;3&quot;,&quot;6&quot;,&quot;12&quot;],&quot;default&quot;:&quot;3&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;資料&quot;}}">
+class Component extends DCLogic {
+  state = {
+    pair: 'USDTWD',
+    viewMonth: null,
+    months: 3,
+    series: { USDTWD: [], JPYTWD: [], USDJPY: [] },
+    sources: { USDTWD: '—', JPYTWD: '—', USDJPY: '—' },
+    manualDraft: '',
+    updatedAt: '—',
+    loading: false,
+    log: []
+  };
+
+  META = {
+    USDTWD: { code: 'USD / TWD', name: '美元兌新台幣', digits: 3, hue: 200 },
+    JPYTWD: { code: 'JPY / TWD', name: '日圓兌新台幣', digits: 4, hue: 148 },
+    USDJPY: { code: 'USD / JPY', name: '美元兌日圓', digits: 4, hue: 60 }
+  };
+
+  RANGES = [{ m: 1, label: '1 個月' }, { m: 3, label: '3 個月' }, { m: 6, label: '6 個月' }, { m: 12, label: '12 個月' }];
+
+  PROXIES = [
+    (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+    (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+    (u) => 'https://r.jina.ai/' + u
+  ];
+
+  componentDidMount() {
+    let cachedAt = '—', cachedSeries = null;
+    try {
+      localStorage.removeItem('fx.dash.v2');
+      const cached = JSON.parse(localStorage.getItem('fx.dash.v3') || 'null');
+      if (cached && cached.updatedAt) cachedAt = cached.updatedAt;
+      if (cached && cached.series) {
+        const scrub = (a) => {
+          const s = this.dedupe(a);
+          return s.filter((p, i) => {
+            if (i === 0) return true;
+            return Math.abs(p.v - s[i - 1].v) / s[i - 1].v <= 0.04;
+          });
+        };
+        cachedSeries = {
+          USDTWD: scrub(cached.series.USDTWD),
+          JPYTWD: scrub(cached.series.JPYTWD),
+          USDJPY: scrub(cached.series.USDJPY)
+        };
+        cached.series = cachedSeries;
+      }
+      if (cached && cached.series) {
+        this.setState({
+          series: Object.assign({ USDTWD: [], JPYTWD: [], USDJPY: [] }, cached.series),
+          sources: Object.assign({}, this.state.sources, cached.sources || {}),
+          updatedAt: (cached.updatedAt || '—') + '（快取）'
+        });
+      }
+      const m = localStorage.getItem('fx.usdjpy.manual') || '';
+      if (m) this.setState({ manualDraft: m });
+      this.lastDay = localStorage.getItem('fx.dash.day') || '';
+    } catch (e) {}
+    const today = new Date().toISOString().slice(0, 10);
+    const gap = this.coverageGap(cachedSeries);
+    if (this.lastDay === today && !gap) {
+      this.push('今日收盤資料已抓過，顯示本機資料。要重抓請按「重新抓取」', 'info');
+      this.setState({ updatedAt: cachedAt });
+    } else {
+      if (gap) this.push('偵測到資料缺口（' + gap + '），自動重抓', 'warn');
+      this.load();
+    }
+  }
+
+  // 各幣別最新收盤日期若相差超過 5 天，視為缺口
+  coverageGap(series) {
+    if (!series) return '';
+    const latest = k => {
+      const a = series[k] || [];
+      return a.length ? a[a.length - 1].d : '';
+    };
+    const u = latest('USDTWD'), j = latest('JPYTWD');
+    if (!u || !j) return u ? 'JPY/TWD 無資料' : 'USD/TWD 無資料';
+    // 台銀歷史匯率每個交易日更新，落後央行超過 5 天才算缺口；央行頁面只有近一個月，落後屬正常
+    const lag = (new Date(u) - new Date(j)) / 86400000;
+    return lag > 5 ? ('JPY 最新只到 ' + j + '，落後 USD ' + u) : '';
+  }
+
+  clip(pts) {
+    const cut = new Date();
+    cut.setMonth(cut.getMonth() - this.state.months);
+    const c = cut.toISOString().slice(0, 10);
+    return (pts || []).filter(p => p.d >= c);
+  }
+
+  componentWillUnmount() { this.dead = true; }
+
+  push(text, tone) {
+    const colors = { ok: 'oklch(0.78 0.13 148)', warn: 'oklch(0.82 0.13 85)', err: 'oklch(0.72 0.14 25)', info: 'oklch(0.8 0.008 90)' };
+    const time = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+    this.setState(s => ({ log: [{ time, text, color: colors[tone] || colors.info }, ...s.log].slice(0, 14) }));
+  }
+
+  commit(series, sources, done) {
+    if (this.dead) return;
+    const updatedAt = new Date().toLocaleString('zh-TW', { hour12: false });
+    this.setState({ series, sources, updatedAt, loading: !done });
+    try { localStorage.setItem('fx.dash.v3', JSON.stringify({ series, sources, updatedAt })); } catch (e) {}
+  }
+
+  async fetchVia(url, label, timeout) {
+    for (let i = 0; i < this.PROXIES.length; i++) {
+      try {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), timeout || 12000);
+        const res = await fetch(this.PROXIES[i](url), { signal: ctl.signal });
+        clearTimeout(t);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const text = await res.text();
+        if (!text || text.length < 40) throw new Error('空回應');
+        return text;
+      } catch (e) {
+        if (i === this.PROXIES.length - 1) this.push(label + '：三個代理全部失敗（' + (e.message || e.name) + '）', 'err');
+      }
+    }
+    return null;
+  }
+
+  monthKeys(n) {
+    const out = [];
+    const d = new Date();
+    for (let i = 0; i < n; i++) {
+      out.unshift(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
+      d.setMonth(d.getMonth() - 1);
+    }
+    return out;
+  }
+
+  // 台銀月報價頁：抓每個日期後面的第一批數字，取「即期賣出」為主
+  parseBotMonth(text) {
+    const pts = [];
+    const re = /(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/g;
+    let m;
+    const marks = [];
+    while ((m = re.exec(text)) !== null) marks.push({ i: m.index, end: re.lastIndex, date: m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0') });
+    marks.forEach((mk, idx) => {
+      const chunk = text.slice(mk.end, idx + 1 < marks.length ? marks[idx + 1].i : Math.min(text.length, mk.end + 400));
+      const nums = (chunk.match(/\d+\.\d{2,5}/g) || []).map(Number).filter(v => v > 0.1 && v < 1);
+      // 台銀四欄：現金買入 < 即期買入 < 即期賣出 < 現金賣出（現金價差大於即期）。
+      // 即期賣出＝四者中第二大，以排序定位，不依賴欄位索引。
+      if (nums.length === 4) {
+        const sorted = nums.slice().sort((a, b) => b - a);
+        if (sorted[0] / sorted[3] < 1.2) pts.push({ d: mk.date, v: sorted[1] });
+      }
+    });
+    return this.dedupe(pts);
+  }
+
+  // 央行銀行間收盤匯率頁：日期 + 25~40 區間的數字
+  parseCbc(text) {
+    const pts = [];
+    const re = /(\d{2,4})[\/\-](\d{1,2})[\/\-](\d{1,2})/g;
+    let m;
+    const marks = [];
+    while ((m = re.exec(text)) !== null) {
+      let y = parseInt(m[1], 10);
+      if (y < 1911) y += 1911; // 民國年
+      if (y < 2000 || y > 2100) continue;
+      marks.push({ end: re.lastIndex, i: m.index, date: y + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0') });
+    }
+    marks.forEach((mk, idx) => {
+      const chunk = text.slice(mk.end, idx + 1 < marks.length ? marks[idx + 1].i : Math.min(text.length, mk.end + 300));
+      const nums = (chunk.match(/\d{2}\.\d{2,4}/g) || []).map(Number).filter(v => v > 20 && v < 45);
+      if (nums.length) pts.push({ d: mk.date, v: nums[0] });
+    });
+    return this.dedupe(pts);
+  }
+
+  parseUsdJpy(text) {
+    let m = text.match(/Open[\s\S]{0,120}?(\d{2,3}\.\d{2,4})/i);
+    if (m) return parseFloat(m[1]);
+    m = text.match(/\b(1[0-9]{2}\.\d{2,4})\b/);
+    return m ? parseFloat(m[1]) : null;
+  }
+
+  dedupe(pts) {
+    const today = new Date().toISOString().slice(0, 10);
+    const seen = {};
+    (pts || []).forEach(p => { if (isFinite(p.v) && p.d && p.d <= today) seen[p.d] = p.v; });
+    return Object.keys(seen).sort().map(d => ({ d, v: seen[d] }));
+  }
+
+  // 與前一交易日相差超過 4% 視為解析錯誤，丟棄並記錄，不覆蓋既有好值
+  sanitize(prev, incoming, label) {
+    const base = {};
+    (prev || []).forEach(p => { base[p.d] = p.v; });
+    const kept = [];
+    let dropped = 0;
+    this.dedupe(incoming).forEach(p => {
+      const ref = base[p.d];
+      const near = (prev || []).filter(q => q.d < p.d).slice(-1)[0];
+      const cmp = ref !== undefined ? ref : (near ? near.v : null);
+      if (cmp !== null && Math.abs(p.v - cmp) / cmp > 0.04) { dropped++; return; }
+      kept.push(p);
+    });
+    if (dropped) this.push(label + '：' + dropped + ' 筆數值異常已丟棄（偏離前日 >4%）', 'warn');
+    return this.dedupe((prev || []).concat(kept));
+  }
+
+  async load() {
+    this.setState({ loading: true });
+    this.push('開始抓取（' + this.state.months + ' 個月）', 'info');
+    const series = Object.assign({}, this.state.series);
+    const sources = Object.assign({}, this.state.sources);
+
+    // JPY/TWD — 台銀月頁
+    const months = this.monthKeys(this.state.months);
+    let jpy = [], failed = 0;
+    for (let mi = 0; mi < months.length; mi++) {
+      const mk = months[mi];
+      if (mi > 0) await new Promise(r => setTimeout(r, 900));
+      let t = await this.fetchVia('https://rate.bot.com.tw/xrt/quote/' + mk + '/JPY', '台銀 ' + mk);
+      if (!t) {
+        this.push('台銀 ' + mk + '：2 秒後重試一次', 'info');
+        await new Promise(r => setTimeout(r, 2000));
+        t = await this.fetchVia('https://rate.bot.com.tw/xrt/quote/' + mk + '/JPY', '台銀 ' + mk + ' 重試');
+      }
+      if (!t) { failed++; continue; }
+      const p = this.parseBotMonth(t);
+      if (p.length) { jpy = jpy.concat(p); this.push('台銀 ' + mk + '：' + p.length + ' 筆收盤', 'ok'); }
+      else if (mk === months[months.length - 1]) this.push('台銀 ' + mk + '（當月）：尚無收盤資料', 'info');
+      else { failed++; this.push('台銀 ' + mk + '：解析不到資料', 'warn'); }
+    }
+    if (jpy.length) { series.JPYTWD = this.sanitize(series.JPYTWD, jpy, 'JPY/TWD'); sources.JPYTWD = '台銀收盤'; this.commit(series, sources, false); }
+    else this.push('JPY/TWD 無新資料，沿用快取', 'err');
+
+    // USD/TWD — 央行
+    const cbc = await this.fetchVia('https://www.cbc.gov.tw/tw/lp-645-1.html', '央行');
+    if (cbc) {
+      const p = this.parseCbc(cbc);
+      if (p.length) { series.USDTWD = this.sanitize(series.USDTWD, p, 'USD/TWD'); sources.USDTWD = '央行收盤'; this.push('央行收盤匯率：' + p.length + ' 筆', 'ok'); this.commit(series, sources, false); }
+      else { failed++; this.push('央行頁面解析不到資料', 'warn'); }
+    } else { failed++; }
+    if (!series.USDTWD.length) this.push('USD/TWD 無資料，沿用快取', 'err');
+
+    // USD/JPY — 先抓 ECB 每日收盤（可跨網域，有歷史），Bloomberg 再覆蓋當日
+    const today = new Date().toISOString().slice(0, 10);
+    const cut = new Date();
+    cut.setMonth(cut.getMonth() - this.state.months);
+    try {
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 5000);
+      const r = await fetch('https://api.frankfurter.dev/v1/' + cut.toISOString().slice(0, 10) + '..?base=USD&symbols=JPY', { signal: ctl.signal });
+      clearTimeout(to);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const pts = Object.keys(j.rates || {}).map(d => ({ d, v: j.rates[d].JPY })).filter(p => isFinite(p.v));
+      if (pts.length) {
+        series.USDJPY = this.dedupe((series.USDJPY || []).concat(pts));
+        sources.USDJPY = 'ECB 收盤';
+        this.push('ECB 每日收盤：' + pts.length + ' 筆 USD/JPY', 'ok');
+        this.commit(series, sources, false);
+      } else throw new Error('無資料');
+    } catch (e) {
+      failed++;
+      this.push('ECB 來源失敗（' + (e.message || e.name) + '）', 'warn');
+    }
+
+    const bb = await this.fetchVia('https://www.bloomberg.com/quote/USDJPY:CUR', 'Bloomberg', 5000);
+    const v = bb ? this.parseUsdJpy(bb) : null;
+    if (v) {
+      series.USDJPY = this.dedupe((series.USDJPY || []).concat([{ d: today, v }]));
+      sources.USDJPY = 'Bloomberg 收盤';
+      this.push('Bloomberg Open = ' + v, 'ok');
+    } else {
+      const mv = parseFloat(localStorage.getItem('fx.usdjpy.manual') || '');
+      if (isFinite(mv) && mv > 0) {
+        series.USDJPY = this.dedupe((series.USDJPY || []).concat([{ d: today, v: mv }]));
+        sources.USDJPY = '手動輸入';
+        this.push('Bloomberg 抓不到，改用手動值 ' + mv, 'warn');
+      } else if (!(series.USDJPY || []).length) {
+        this.push('USD/JPY 無可用來源，請手動輸入', 'err');
+      } else {
+        this.push('Bloomberg 抓不到，USD/JPY 沿用 ECB 收盤', 'info');
+      }
+    }
+
+    this.commit(series, sources, true);
+    try {
+      if (failed === 0) localStorage.setItem('fx.dash.day', new Date().toISOString().slice(0, 10));
+      else { localStorage.removeItem('fx.dash.day'); this.push('有 ' + failed + ' 個來源未取得，下次開啟會自動重抓', 'warn'); }
+    } catch (e) {}
+  }
+
+  fmt(v, d) { return (v === null || v === undefined || !isFinite(v)) ? '—' : Number(v).toFixed(d); }
+
+  path(pts, w, h, pad) {
+    if (!pts || pts.length < 2) return { line: '', area: '' };
+    const vs = pts.map(p => p.v);
+    let lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
+    if (hi === lo) { hi = lo * 1.001; lo = lo * 0.999; }
+    const x = i => (i / (pts.length - 1)) * w;
+    const y = v => pad + (1 - (v - lo) / (hi - lo)) * (h - pad * 2);
+    let line = 'M ' + x(0).toFixed(2) + ' ' + y(vs[0]).toFixed(2);
+    for (let i = 1; i < pts.length; i++) line += ' L ' + x(i).toFixed(2) + ' ' + y(vs[i]).toFixed(2);
+    const area = line + ' L ' + w + ' ' + h + ' L 0 ' + h + ' Z';
+    return { line, area, lo, hi };
+  }
+
+  renderVals() {
+    const pair = this.state.pair;
+    const cards = Object.keys(this.META).map(k => {
+      const meta = this.META[k];
+      const s = this.clip(this.state.series[k]);
+      const last = s.length ? s[s.length - 1] : null;
+      const prev = s.length > 1 ? s[s.length - 2] : null;
+      const delta = (last && prev) ? last.v - prev.v : null;
+      const pct = (delta !== null && prev.v) ? (delta / prev.v) * 100 : null;
+      const up = delta !== null && delta >= 0;
+      const active = k === pair;
+      return {
+        code: meta.code,
+        name: meta.name,
+        source: this.state.sources[k],
+        badgeBg: 'oklch(0.26 0.008 90)',
+        badgeFg: 'oklch(0.74 0.01 90)',
+        value: last ? this.fmt(last.v, meta.digits) : '—',
+        change: delta === null ? (last ? '' : '請按重新抓取') : (up ? '+' : '') + delta.toFixed(meta.digits) + '　' + (up ? '+' : '') + pct.toFixed(2) + '%',
+        changeColor: delta === null ? 'oklch(0.6 0.01 90)' : up ? 'oklch(0.78 0.13 148)' : 'oklch(0.74 0.14 25)',
+        note: last ? ('最新收盤 ' + last.d + ' · 區間內 ' + s.length + ' 個交易日') : '尚無資料',
+        cardBg: active ? 'oklch(0.2 0.008 90)' : 'oklch(0.16 0.006 90)',
+        cardBorder: active ? 'oklch(0.58 0.06 ' + meta.hue + ')' : 'oklch(0.26 0.008 90)',
+        onClick: () => this.setState({ pair: k })
+      };
+    });
+
+    const now = new Date();
+    const thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const vm = this.state.viewMonth || thisMonth;
+    const vy = parseInt(vm.slice(0, 4), 10), vmo = parseInt(vm.slice(5, 7), 10);
+    const dim = new Date(vy, vmo, 0).getDate();
+    const todayStr = now.toISOString().slice(0, 10);
+
+    const map = k => {
+      const o = {};
+      (this.state.series[k] || []).forEach(p => { o[p.d] = p.v; });
+      return o;
+    };
+    const cu = map('USDTWD'), cj = map('JPYTWD'), cx = map('USDJPY');
+    const key = n => vm + '-' + String(n).padStart(2, '0');
+
+    const days = [];
+    for (let n = 1; n <= dim; n++) {
+      const dow = new Date(vy, vmo - 1, n).getDay();
+      const wk = dow === 0 || dow === 6;
+      days.push({
+        n,
+        key: key(n),
+        weekend: wk,
+        headBg: key(n) === todayStr ? 'oklch(0.3 0.05 148)' : wk ? 'oklch(0.2 0.008 90)' : 'oklch(0.24 0.008 90)',
+        headFg: wk ? 'oklch(0.58 0.01 90)' : 'oklch(0.9 0.008 90)'
+      });
+    }
+
+    const SPEC = [
+      { label: '美兌日元', src: cx, digits: 2, avgDigits: 2, hue: 60 },
+      { label: '美兌台幣', src: cu, digits: 3, avgDigits: 4, hue: 200 },
+      { label: '日兌台幣', src: cj, digits: 4, avgDigits: 4, hue: 148 }
+    ];
+
+    const gridRows = SPEC.map((sp, ri) => {
+      const vals = [];
+      const cells = days.map(d => {
+        const v = sp.src[d.key];
+        if (v !== undefined) vals.push(v);
+        return {
+          v: v === undefined ? '' : v.toFixed(sp.digits),
+          color: v === undefined ? 'oklch(0.5 0.01 90)' : 'oklch(0.96 0.008 90)',
+          bg: d.key === todayStr ? 'oklch(0.19 0.03 148)' : d.weekend ? 'oklch(0.115 0.006 90)' : 'transparent'
+        };
+      });
+      const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+      return {
+        label: sp.label,
+        cells,
+        avg: avg === null ? '' : avg.toFixed(sp.avgDigits),
+        avgColor: 'oklch(0.84 0.11 60)',
+        bg: ri % 2 === 0 ? 'oklch(0.125 0.006 90)' : 'oklch(0.15 0.006 90)',
+        labelBg: ri % 2 === 0 ? 'oklch(0.2 0.008 90)' : 'oklch(0.22 0.008 90)',
+        labelFg: 'oklch(0.82 0.09 ' + sp.hue + ')',
+        count: vals.length
+      };
+    });
+
+    const shiftMonth = (delta) => {
+      const d = new Date(vy, vmo - 1 + delta, 1);
+      const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      if (k > thisMonth) return;
+      this.setState({ viewMonth: k });
+    };
+    const atLatest = vm >= thisMonth;
+
+    return {
+      cards,
+      grid: {
+        year: vy,
+        title: vy + '年' + vmo + '月份匯率走勢全覽',
+        monthKey: vm,
+        days,
+        rows: gridRows,
+        prev: () => shiftMonth(-1),
+        next: () => shiftMonth(1),
+        nextBg: atLatest ? 'oklch(0.14 0.006 90)' : 'oklch(0.19 0.006 90)',
+        nextFg: atLatest ? 'oklch(0.42 0.01 90)' : 'oklch(0.86 0.008 90)',
+        nextBorder: atLatest ? 'oklch(0.24 0.008 90)' : 'oklch(0.34 0.01 90)'
+      },
+      tableNote: gridRows.some(r => r.count)
+        ? ('本月已有 美兌日元 ' + gridRows[0].count + ' 日、美兌台幣 ' + gridRows[1].count + ' 日、日兌台幣 ' + gridRows[2].count + ' 日資料。'
+           + (this.coverageGap(this.state.series) ? '⚠ ' + this.coverageGap(this.state.series) + '。' : ''))
+        : '本月尚無資料，請按「重新抓取」或切換到其他月份。',
+      downloadCsv: () => {
+        const head = ['日期'].concat(days.map(d => d.n)).concat(['平均']).join(',');
+        const body = gridRows.map(r => [r.label].concat(r.cells.map(c => c.v)).concat([r.avg]).join(','));
+        const csv = '\uFEFF' + [vy + '年' + vmo + '月份匯率走勢全覽', head].concat(body).join('\r\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '匯率走勢_' + vm + '.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        this.push('已匯出 ' + vm + ' CSV', 'ok');
+      },
+      ranges: this.RANGES.map(r => ({
+        label: r.label,
+        bg: r.m === this.state.months ? 'oklch(0.9 0.008 90)' : 'oklch(0.18 0.006 90)',
+        fg: r.m === this.state.months ? 'oklch(0.16 0.006 90)' : 'oklch(0.8 0.008 90)',
+        border: r.m === this.state.months ? 'oklch(0.9 0.008 90)' : 'oklch(0.32 0.01 90)',
+        onClick: () => { this.setState({ months: r.m }, () => this.load()); }
+      })),
+      updatedAt: this.state.updatedAt,
+      refreshLabel: this.state.loading ? '抓取中…' : '重新抓取',
+      refresh: () => { if (!this.state.loading) this.load(); },
+      manualDraft: this.state.manualDraft,
+      onManualChange: (e) => this.setState({ manualDraft: e.target.value }),
+      applyManual: () => {
+        const v = parseFloat(this.state.manualDraft);
+        if (!isFinite(v) || v <= 0) { this.push('手動值無效', 'err'); return; }
+        try { localStorage.setItem('fx.usdjpy.manual', String(v)); } catch (e) {}
+        const today = new Date().toISOString().slice(0, 10);
+        const series = Object.assign({}, this.state.series);
+        series.USDJPY = this.dedupe((series.USDJPY || []).concat([{ d: today, v }]));
+        const sources = Object.assign({}, this.state.sources, { USDJPY: '手動輸入' });
+        this.setState({ series, sources });
+        try { localStorage.setItem('fx.dash.v3', JSON.stringify({ series, sources, updatedAt: this.state.updatedAt })); } catch (e) {}
+        this.push('已套用 USD/JPY = ' + v, 'ok');
+      },
+      log: this.state.log
+    };
+  }
+}
+</script>
+</body>
+</html>
