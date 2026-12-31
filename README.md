@@ -22,7 +22,7 @@ open index.html          # macOS
 | 幣別 | 來源 | 取值 |
 |---|---|---|
 | 美兌台幣 USD/TWD | [中央銀行 銀行間收盤匯率](https://www.cbc.gov.tw/tw/lp-645-1.html) | 每日收盤 |
-| 日兌台幣 JPY/TWD | [臺灣銀行 歷史匯率](https://rate.bot.com.tw/xrt/quote/2026-08/JPY) | 每日**即期賣出**收盤 |
+| 日兌台幣 JPY/TWD | [臺灣銀行 歷史匯率](https://rate.bot.com.tw/xrt/quote/2026-08/JPY) | 每日 **Spot Rate Buying（即期買入）** |
 | 美兌日元 USD/JPY | ECB 官方每日參考匯率（frankfurter.dev） | 每日收盤 |
 
 Bloomberg [USDJPY:CUR](https://www.bloomberg.com/quote/USDJPY:CUR) 仍會嘗試抓取一次；成功則覆蓋當日 USD/JPY，失敗則沿用 ECB 值。
@@ -38,7 +38,7 @@ Bloomberg [USDJPY:CUR](https://www.bloomberg.com/quote/USDJPY:CUR) 仍會嘗試�
 
 解析後會做兩層檢查：
 
-1. 台銀日圓四欄（現金買入 < 即期買入 < 即期賣出 < 現金賣出）以**排序**定位即期賣出（第二大值），不依賴欄位索引，頁面版型變動不會抓錯欄。
+1. 台銀日圓四欄大小關係恆為 現金買入 < 即期買入 < 即期賣出 < 現金賣出，因此以**排序取第二小值**定位即期買入，不依賴欄位索引，頁面版型變動不會抓錯欄。另外台銀會省略小數尾數（`0.2` 而非 `0.2000`），解析接受 1~5 位小數。
 2. 新點位若偏離前一交易日超過 4%，判定為解析錯誤，丟棄並記入抓取紀錄，不覆蓋既有正確值。
 
 ## 匯出

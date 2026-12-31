@@ -162,8 +162,9 @@ class Component extends DCLogic {
   componentDidMount() {
     let cachedAt = '—', cachedSeries = null;
     try {
-      localStorage.removeItem('fx.dash.v2');
-      const cached = JSON.parse(localStorage.getItem('fx.dash.v3') || 'null');
+      ['fx.dash.v2', 'fx.lastGood'].forEach(k => localStorage.removeItem(k));
+      localStorage.removeItem('fx.dash.v3');
+      const cached = JSON.parse(localStorage.getItem('fx.dash.v4') || 'null');
       if (cached && cached.updatedAt) cachedAt = cached.updatedAt;
       if (cached && cached.series) {
         const scrub = (a) => {
@@ -192,7 +193,8 @@ class Component extends DCLogic {
       this.lastDay = localStorage.getItem('fx.dash.day') || '';
     } catch (e) {}
     const today = new Date().toISOString().slice(0, 10);
-    const gap = this.coverageGap(cachedSeries);
+    const hasData = cachedSeries && ['USDTWD', 'JPYTWD', 'USDJPY'].some(k => (cachedSeries[k] || []).length);
+    const gap = hasData ? this.coverageGap(cachedSeries) : '本機無資料';
     if (this.lastDay === today && !gap) {
       this.push('今日收盤資料已抓過，顯示本機資料。要重抓請按「重新抓取」', 'info');
       this.setState({ updatedAt: cachedAt });
@@ -235,7 +237,7 @@ class Component extends DCLogic {
     if (this.dead) return;
     const updatedAt = new Date().toLocaleString('zh-TW', { hour12: false });
     this.setState({ series, sources, updatedAt, loading: !done });
-    try { localStorage.setItem('fx.dash.v3', JSON.stringify({ series, sources, updatedAt })); } catch (e) {}
+    try { localStorage.setItem('fx.dash.v4', JSON.stringify({ series, sources, updatedAt })); } catch (e) {}
   }
 
   async fetchVia(url, label, timeout) {
@@ -275,12 +277,13 @@ class Component extends DCLogic {
     while ((m = re.exec(text)) !== null) marks.push({ i: m.index, end: re.lastIndex, date: m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0') });
     marks.forEach((mk, idx) => {
       const chunk = text.slice(mk.end, idx + 1 < marks.length ? marks[idx + 1].i : Math.min(text.length, mk.end + 400));
-      const nums = (chunk.match(/\d+\.\d{2,5}/g) || []).map(Number).filter(v => v > 0.1 && v < 1);
-      // 台銀四欄：現金買入 < 即期買入 < 即期賣出 < 現金賣出（現金價差大於即期）。
-      // 即期賣出＝四者中第二大，以排序定位，不依賴欄位索引。
+      // 台銀會把尾數 0 省略（0.2 而非 0.2000、0.196 而非 0.1960），小數位需接受 1~5 位
+      const nums = (chunk.match(/\d+\.\d{1,5}/g) || []).map(Number).filter(v => v > 0.1 && v < 1);
+      // 台銀四欄實際值（例 2026/08/03）：現金買入 0.1978 / 現金賣出 0.2106 / 即期買入 0.2051 / 即期賣出 0.2091
+      // 大小關係恆為 現金買入 < 即期買入 < 即期賣出 < 現金賣出，故即期買入＝第二小，以排序定位。
       if (nums.length === 4) {
-        const sorted = nums.slice().sort((a, b) => b - a);
-        if (sorted[0] / sorted[3] < 1.2) pts.push({ d: mk.date, v: sorted[1] });
+        const sorted = nums.slice().sort((a, b) => a - b);
+        if (sorted[3] / sorted[0] < 1.2) pts.push({ d: mk.date, v: sorted[1] });
       }
     });
     return this.dedupe(pts);
@@ -357,11 +360,11 @@ class Component extends DCLogic {
       }
       if (!t) { failed++; continue; }
       const p = this.parseBotMonth(t);
-      if (p.length) { jpy = jpy.concat(p); this.push('台銀 ' + mk + '：' + p.length + ' 筆收盤', 'ok'); }
-      else if (mk === months[months.length - 1]) this.push('台銀 ' + mk + '（當月）：尚無收盤資料', 'info');
+      if (p.length) { jpy = jpy.concat(p); this.push('台銀 ' + mk + '：' + p.length + ' 筆即期買入', 'ok'); }
+      else if (mk === months[months.length - 1]) this.push('台銀 ' + mk + '（當月）：頁面尚無收盤列', 'info');
       else { failed++; this.push('台銀 ' + mk + '：解析不到資料', 'warn'); }
     }
-    if (jpy.length) { series.JPYTWD = this.sanitize(series.JPYTWD, jpy, 'JPY/TWD'); sources.JPYTWD = '台銀收盤'; this.commit(series, sources, false); }
+    if (jpy.length) { series.JPYTWD = this.sanitize(series.JPYTWD, jpy, 'JPY/TWD'); sources.JPYTWD = '台銀即期買入'; this.commit(series, sources, false); }
     else this.push('JPY/TWD 無新資料，沿用快取', 'err');
 
     // USD/TWD — 央行
@@ -466,7 +469,16 @@ class Component extends DCLogic {
 
     const now = new Date();
     const thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-    const vm = this.state.viewMonth || thisMonth;
+    // 預設顯示「最近有資料的月份」，避免月初開啟時看到整月空白
+    let dataMonth = '';
+    ['USDTWD', 'JPYTWD', 'USDJPY'].forEach(k => {
+      const a = this.state.series[k] || [];
+      for (let i = a.length - 1; i >= 0; i--) {
+        const cnt = a.filter(p => p.d.slice(0, 7) === a[i].d.slice(0, 7)).length;
+        if (cnt >= 1) { const m = a[i].d.slice(0, 7); if (m > dataMonth) dataMonth = m; break; }
+      }
+    });
+    const vm = this.state.viewMonth || dataMonth || thisMonth;
     const vy = parseInt(vm.slice(0, 4), 10), vmo = parseInt(vm.slice(5, 7), 10);
     const dim = new Date(vy, vmo, 0).getDate();
     const todayStr = now.toISOString().slice(0, 10);
@@ -545,9 +557,9 @@ class Component extends DCLogic {
         nextBorder: atLatest ? 'oklch(0.24 0.008 90)' : 'oklch(0.34 0.01 90)'
       },
       tableNote: gridRows.some(r => r.count)
-        ? ('本月已有 美兌日元 ' + gridRows[0].count + ' 日、美兌台幣 ' + gridRows[1].count + ' 日、日兌台幣 ' + gridRows[2].count + ' 日資料。'
+        ? (vm + ' 已有 美兌日元 ' + gridRows[0].count + ' 日、美兌台幣 ' + gridRows[1].count + ' 日、日兌台幣 ' + gridRows[2].count + ' 日資料。'
            + (this.coverageGap(this.state.series) ? '⚠ ' + this.coverageGap(this.state.series) + '。' : ''))
-        : '本月尚無資料，請按「重新抓取」或切換到其他月份。',
+        : (vm + ' 尚無資料，請按「重新抓取」或用 ‹ › 切換月份。'),
       downloadCsv: () => {
         const head = ['日期'].concat(days.map(d => d.n)).concat(['平均']).join(',');
         const body = gridRows.map(r => [r.label].concat(r.cells.map(c => c.v)).concat([r.avg]).join(','));
@@ -581,7 +593,7 @@ class Component extends DCLogic {
         series.USDJPY = this.dedupe((series.USDJPY || []).concat([{ d: today, v }]));
         const sources = Object.assign({}, this.state.sources, { USDJPY: '手動輸入' });
         this.setState({ series, sources });
-        try { localStorage.setItem('fx.dash.v3', JSON.stringify({ series, sources, updatedAt: this.state.updatedAt })); } catch (e) {}
+        try { localStorage.setItem('fx.dash.v4', JSON.stringify({ series, sources, updatedAt: this.state.updatedAt })); } catch (e) {}
         this.push('已套用 USD/JPY = ' + v, 'ok');
       },
       log: this.state.log
